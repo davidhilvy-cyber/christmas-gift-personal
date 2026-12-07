@@ -1,13 +1,22 @@
 import { newGift } from './order.mjs';
 import { renderGift } from './gift.mjs';
-import { parseShare, unlockShare } from './share.mjs';
+import { parseShare, unlockShare } from './share.mjs?v=4';
 import { element as el } from './util.mjs';
 
 const root = document.querySelector('#gift-root');
 let dispose;
 function show(gift) {
   dispose?.();
-  dispose = renderGift(root, gift);
+  if (!gift.sharedPhoto) {
+    dispose = renderGift(root, gift);
+    return;
+  }
+  const photo = URL.createObjectURL(new Blob([gift.sharedPhoto], { type: 'image/jpeg' }));
+  const cleanup = renderGift(root, { ...gift, photos: [photo] });
+  dispose = () => {
+    cleanup();
+    URL.revokeObjectURL(photo);
+  };
 }
 
 function demo() {
@@ -30,6 +39,7 @@ function unlock(payload) {
     status.textContent = '正在解密…';
     try {
       const gift = await unlockShare(payload, code.value);
+      if (!form.isConnected) return;
       code.value = '';
       show(gift);
     } catch (error) {

@@ -1,5 +1,6 @@
 import { effects, features, music, themes } from './order.mjs';
-import { cleanGift, createShare, textLimits } from './share.mjs';
+import { cleanGift, createShare, textLimits } from './share.mjs?v=4';
+import { compressSharedPhoto } from './share-photo.mjs';
 import { renderGift } from './gift.mjs';
 import { element as el } from './util.mjs';
 
@@ -9,6 +10,7 @@ const get = (id) => document.getElementById(id);
 const status = get('maker-status');
 const share = get('share-result');
 const notice = get('share-policy');
+const photoSelect = get('shared-photo');
 let photos = [];
 let cleanupPreview;
 let formRevision = 0;
@@ -45,11 +47,13 @@ function currentGift() {
 }
 
 function updateSharePolicy() {
-  if (field('letter').value.trim()) field('share-mode').value = 'encrypted';
+  const hasPhoto = photoSelect.value !== '';
+  if (hasPhoto || field('letter').value.trim()) field('share-mode').value = 'encrypted';
   const encrypted = field('share-mode').value === 'encrypted';
   get('share-consent').hidden = encrypted;
   notice.textContent = encrypted
-    ? '文字会在本机加密。请把链接与解密码分开发送，能同时取得两者的人可以解锁。'
+    ? (hasPhoto ? '所选照片会在本机压缩成小图，连同文字一起加密。' : '文字会在本机加密。') +
+      '请把链接与解密码分开发送，能同时取得两者的人可以解锁。'
     : '任何收到或转发到此链接的人都能看到祝福。请只填写经许可的昵称和普通祝福。';
 }
 
@@ -110,6 +114,9 @@ async function addPhotos() {
   photos = checked;
   get('photo-preview').replaceChildren(...photos.map((src, index) =>
     el('img', { src, alt: '本机照片 ' + (index + 1) })));
+  photoSelect.replaceChildren(el('option', { value: '', text: '不随礼物发送' }), ...photos.map((_, index) =>
+    el('option', { value: String(index), text: '发送照片 ' + (index + 1) })));
+  get('photo-share-row').hidden = photos.length === 0;
   get('clear-photos').hidden = photos.length === 0;
   const result = photos.length ? '已加入 ' + photos.length + ' 张本机照片。' : '没有可预览的照片。';
   get('photo-status').textContent = photos.length < available.length
@@ -119,12 +126,16 @@ async function addPhotos() {
 
 function clearPhotos() {
   photoRevision++;
+  clearOutput();
   closePreview();
   photos.forEach((photo) => URL.revokeObjectURL(photo));
   photos = [];
   get('photo-preview').replaceChildren();
   get('photo-status').textContent = '';
   get('clear-photos').hidden = true;
+  photoSelect.replaceChildren();
+  get('photo-share-row').hidden = true;
+  updateSharePolicy();
 }
 
 get('photo-picker').addEventListener('change', addPhotos);
@@ -152,6 +163,7 @@ form.addEventListener('submit', async (event) => {
   const revision = formRevision;
   updateSharePolicy();
   const encrypted = field('share-mode').value === 'encrypted';
+  const photo = photoSelect.value === '' ? null : photos[Number(photoSelect.value)];
   if (!encrypted && !field('acknowledge').checked) {
     status.textContent = '请确认内容适合直接分享，也可以选择输入解密码。';
     field('acknowledge').focus();
@@ -159,7 +171,9 @@ form.addEventListener('submit', async (event) => {
     return;
   }
   try {
-    const { fragment, code } = await createShare(currentGift(), encrypted);
+    if (photo) status.textContent = '正在压缩和加密照片…';
+    const preparePhoto = photo ? (limit) => compressSharedPhoto(photo, limit) : undefined;
+    const { fragment, code } = await createShare(currentGift(), encrypted, preparePhoto);
     if (revision !== formRevision) return;
     const url = new URL('./gift.html', location.href);
     url.hash = fragment;
@@ -167,8 +181,10 @@ form.addEventListener('submit', async (event) => {
     get('open-link').href = url.href;
     get('share-code').value = code;
     get('share-code-result').hidden = !code;
+    get('photo-link-hint').hidden = !photo;
     share.hidden = false;
-    status.textContent = photos.length ? '链接已生成。本机照片未加入链接。' : '链接已生成。';
+    status.textContent = photo ? '链接已生成，含一张加密照片。' :
+      (photos.length ? '链接已生成。未选中的本机照片不会发送。' : '链接已生成。');
     get('copy-url').focus({ preventScroll: true });
     share.scrollIntoView({ block: 'nearest' });
   } catch (error) {
@@ -196,8 +212,5 @@ async function copy(id, description) {
 
 get('copy-url').addEventListener('click', () => copy('share-url', '链接'));
 get('copy-code').addEventListener('click', () => copy('share-code', '解密码'));
-window.addEventListener('pagehide', () => {
-  clearOutput();
-  clearPhotos();
-});
+window.addEventListener('pagehide', clearPhotos);
 updateSharePolicy();

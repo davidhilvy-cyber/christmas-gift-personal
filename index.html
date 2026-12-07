@@ -10,7 +10,7 @@
   <title>圣诞之约 · 个人礼物制作台</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./maker.css">
-  <script type="module" src="./maker.mjs"></script>
+  <script type="module" src="./maker.mjs?v=4"></script>
 </head>
 <body class="maker">
   <main class="maker-main">
@@ -41,11 +41,12 @@
           <fieldset><legend>礼物功能</legend><div id="feature-picker" class="maker-toggles"></div></fieldset>
         </details>
         <details class="maker-details" open>
-          <summary>照片 · 仅本机预览</summary>
+          <summary>照片贴图</summary>
           <label>从相册选择照片<input id="photo-picker" type="file" accept="image/*,.heic,.heif" multiple aria-describedby="photo-policy"></label>
-          <p class="maker-note" id="photo-policy">最多 9 张，每张不超过 12 MB。照片仅供你预览，朋友收到的链接不含照片。</p>
+          <p class="maker-note" id="photo-policy">最多选 9 张预览，每张不超过 12 MB。可指定 1 张压缩成小图，随加密礼物发给朋友。</p>
           <p class="maker-note" id="photo-status" role="status"></p>
           <div id="photo-preview" class="maker-pics"></div>
+          <label id="photo-share-row" hidden>随礼物发送<select name="shared-photo" id="shared-photo"></select></label>
           <button class="button button-quiet" type="button" id="clear-photos" hidden>清除本机照片</button>
         </details>
         <div class="maker-actions">
@@ -73,6 +74,7 @@
             <label>礼物解密码<input id="share-code" readonly></label>
             <button class="button button-quiet" type="button" id="copy-code">复制解密码</button>
           </div>
+          <p class="maker-note" id="photo-link-hint" hidden>带照片的链接较长。如果微信或 QQ 没有完整打开，请把整条链接复制到手机系统浏览器。</p>
         </section>
       </section>
     </div>
