@@ -6,8 +6,10 @@ const decoder = new TextDecoder('utf-8', { fatal: true });
 const textBytesLimit = 1850;
 const photoEnvelopeLimit = 2830;
 const sealedPhotoVersion = 'e2';
-const limits = { e1: textBytesLimit, e2: photoEnvelopeLimit };
-const associatedData = (version) => encoder.encode(version === sealedPhotoVersion ? 'xmas-gift/photo/v2' : 'xmas-gift/v1');
+const sealedAlbumVersion = 'e3';
+const limits = { e1: textBytesLimit, e2: photoEnvelopeLimit, e3: photoEnvelopeLimit };
+const formats = { e1: 'xmas-gift/v1', e2: 'xmas-gift/photo/v2', e3: 'xmas-gift/photos/v3' };
+const associatedData = (version) => encoder.encode(formats[version]);
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const invalid = () => Error('链接不完整或格式不正确。请向送礼人重新索取原链接。');
 
@@ -70,7 +72,17 @@ function isJpeg(bytes) {
     bytes[bytes.length - 2] === 255 && bytes[bytes.length - 1] === 217;
 }
 
-export async function createShare(gift, encrypted, preparePhoto) {
+function validPhotoCount(count) {
+  return Number.isInteger(count) && count >= 1 && count <= 9;
+}
+
+function validDimensions(dimensions, count) {
+  return Array.isArray(dimensions) && dimensions.length === count && dimensions.every((size) =>
+    Array.isArray(size) && size.length === 2 && size.every((edge) => Number.isInteger(edge) && edge >= 1 && edge <= 192)
+  );
+}
+
+export async function createShare(gift, encrypted, preparePhoto, count = 1) {
   let bytes = shareBytes(preparePhoto ? { ...gift, features: { ...gift.features, photos: true } } : gift);
   if (!encrypted) {
     if (preparePhoto) throw Error('带照片的礼物请使用加密分享。');
@@ -78,18 +90,27 @@ export async function createShare(gift, encrypted, preparePhoto) {
     return { fragment: 'v1.' + encode(bytes), code: '' };
   }
   const api = cryptoApi();
-  const version = preparePhoto ? sealedPhotoVersion : 'e1';
+  const version = preparePhoto ? (count === 1 ? sealedPhotoVersion : sealedAlbumVersion) : 'e1';
   if (preparePhoto) {
+    if (!validPhotoCount(count)) throw Error('每份礼物可发送 1 到 9 张照片。');
+    const album = version === sealedAlbumVersion;
+    const headerLength = album ? 3 + 2 * count : 2;
     // Keep the compressed JPEG binary inside the ciphertext to avoid encoding it twice.
-    const available = photoEnvelopeLimit - 2 - bytes.length;
-    const photo = await preparePhoto(available);
-    if (!(photo instanceof Uint8Array) || photo.length > available || !isJpeg(photo)) {
-      throw Error('照片未能压缩到链接可容纳的大小，请缩短文字或换一张照片。');
+    const available = photoEnvelopeLimit - headerLength - bytes.length;
+    const compressed = await preparePhoto(available);
+    const photo = album ? compressed?.jpeg : compressed;
+    if (!(photo instanceof Uint8Array) || photo.length > available || !isJpeg(photo) ||
+        (album && !validDimensions(compressed.dimensions, count))) {
+      throw Error('照片未能压缩到链接可容纳的大小，请缩短文字或少选几张照片。');
     }
-    const envelope = new Uint8Array(2 + bytes.length + photo.length);
+    const envelope = new Uint8Array(headerLength + bytes.length + photo.length);
     new DataView(envelope.buffer).setUint16(0, bytes.length);
-    envelope.set(bytes, 2);
-    envelope.set(photo, 2 + bytes.length);
+    if (album) {
+      envelope[2] = count;
+      envelope.set(compressed.dimensions.flat(), 3);
+    }
+    envelope.set(bytes, headerLength);
+    envelope.set(photo, headerLength + bytes.length);
     bytes = envelope;
   }
   const secret = api.getRandomValues(new Uint8Array(16));
@@ -130,11 +151,22 @@ export async function unlockShare({ version, iv, cipher }, code) {
     if (secret.length !== 16) throw invalid();
     const key = await api.subtle.importKey('raw', secret, 'AES-GCM', false, ['decrypt']);
     const bytes = await api.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: associatedData(version) }, key, cipher);
-    if (version !== sealedPhotoVersion) return fromPlaintext(bytes);
-    const metadataEnd = 2 + new DataView(bytes).getUint16(0);
-    const photo = new Uint8Array(bytes).slice(metadataEnd);
-    if (metadataEnd > textBytesLimit + 2 || !isJpeg(photo)) throw invalid();
-    const gift = fromPlaintext(bytes.slice(2, metadataEnd));
+    if (version === 'e1') return fromPlaintext(bytes);
+    const metadataLength = new DataView(bytes).getUint16(0);
+    const decoded = new Uint8Array(bytes);
+    const album = version === sealedAlbumVersion;
+    const count = album ? decoded[2] : 1;
+    if (!validPhotoCount(count) || (album && count < 2) || metadataLength > textBytesLimit) throw invalid();
+    const metadataStart = album ? 3 + count * 2 : 2;
+    const metadataEnd = metadataStart + metadataLength;
+    const photo = decoded.slice(metadataEnd);
+    if (!isJpeg(photo)) throw invalid();
+    const gift = fromPlaintext(decoded.subarray(metadataStart, metadataEnd));
+    if (album) {
+      const dimensions = Array.from({ length: count }, (_, index) => [decoded[3 + index * 2], decoded[4 + index * 2]]);
+      if (!validDimensions(dimensions, count)) throw invalid();
+      return { ...gift, sharedAlbum: { jpeg: photo, dimensions } };
+    }
     return { ...gift, sharedPhoto: photo };
   } catch {
     throw Error('解密失败。请确认解密码完整，且与这份礼物配对。');

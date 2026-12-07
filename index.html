@@ -10,7 +10,7 @@
   <title>圣诞之约 · 个人礼物制作台</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./maker.css">
-  <script type="module" src="./maker.mjs?v=4"></script>
+  <script type="module" src="./maker.mjs?v=5"></script>
 </head>
 <body class="maker">
   <main class="maker-main">
@@ -43,7 +43,7 @@
         <details class="maker-details" open>
           <summary>照片贴图</summary>
           <label>从相册选择照片<input id="photo-picker" type="file" accept="image/*,.heic,.heif" multiple aria-describedby="photo-policy"></label>
-          <p class="maker-note" id="photo-policy">最多选 9 张预览，每张不超过 12 MB。可指定 1 张压缩成小图，随加密礼物发给朋友。</p>
+          <p class="maker-note" id="photo-policy">最多选 9 张，每张不超过 12 MB。可发单张或全部照片。为把照片放进一条链接，张数越多，单张贴图越小。</p>
           <p class="maker-note" id="photo-status" role="status"></p>
           <div id="photo-preview" class="maker-pics"></div>
           <label id="photo-share-row" hidden>随礼物发送<select name="shared-photo" id="shared-photo"></select></label>

@@ -1,21 +1,28 @@
 import { newGift } from './order.mjs';
 import { renderGift } from './gift.mjs';
-import { parseShare, unlockShare } from './share.mjs?v=4';
+import { parseShare, unlockShare } from './share.mjs?v=5';
+import { openSharedAlbum } from './share-photo.mjs?v=5';
 import { element as el } from './util.mjs';
 
 const root = document.querySelector('#gift-root');
 let dispose;
-function show(gift) {
+let openRevision = 0;
+
+function releasePhotos(photos) {
+  photos?.forEach((photo) => URL.revokeObjectURL(photo));
+}
+
+function clearGift() {
+  openRevision++;
   dispose?.();
-  if (!gift.sharedPhoto) {
-    dispose = renderGift(root, gift);
-    return;
-  }
-  const photo = URL.createObjectURL(new Blob([gift.sharedPhoto], { type: 'image/jpeg' }));
-  const cleanup = renderGift(root, { ...gift, photos: [photo] });
+  dispose = null;
+}
+
+function show(gift, photos) {
+  const cleanup = renderGift(root, photos ? { ...gift, photos } : gift);
   dispose = () => {
     cleanup();
-    URL.revokeObjectURL(photo);
+    releasePhotos(photos);
   };
 }
 
@@ -29,6 +36,7 @@ function demo() {
 }
 
 function unlock(payload) {
+  const revision = openRevision;
   const code = el('input', { id: 'code', type: 'password', required: true, maxlength: 40,
     autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: '粘贴送礼人发来的解密码' });
   const submit = el('button', { type: 'submit', class: 'button button-gold', text: '打开我的礼物' });
@@ -37,12 +45,20 @@ function unlock(payload) {
     event.preventDefault();
     submit.disabled = true;
     status.textContent = '正在解密…';
+    let photos;
     try {
       const gift = await unlockShare(payload, code.value);
-      if (!form.isConnected) return;
+      if (revision !== openRevision) return;
+      if (gift.sharedAlbum) photos = await openSharedAlbum(gift.sharedAlbum);
+      else if (gift.sharedPhoto) photos = [URL.createObjectURL(new Blob([gift.sharedPhoto], { type: 'image/jpeg' }))];
+      if (revision !== openRevision) {
+        releasePhotos(photos);
+        return;
+      }
       code.value = '';
-      show(gift);
+      show(gift, photos);
     } catch (error) {
+      releasePhotos(photos);
       status.textContent = error.message;
     } finally {
       submit.disabled = false;
@@ -54,8 +70,7 @@ function unlock(payload) {
 }
 
 function open() {
-  dispose?.();
-  dispose = null;
+  clearGift();
   try {
     const payload = parseShare(location.hash);
     if (payload.type === 'encrypted') unlock(payload);
@@ -70,5 +85,5 @@ function open() {
 
 open();
 window.addEventListener('hashchange', open);
-window.addEventListener('pagehide', () => dispose?.());
+window.addEventListener('pagehide', clearGift);
 window.addEventListener('pageshow', (event) => { if (event.persisted) open(); });
