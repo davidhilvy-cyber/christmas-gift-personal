@@ -1,0 +1,60 @@
+.maker {
+  font-size: 16px;
+  background: radial-gradient(ellipse at top, #2d211c, #110e10 62%);
+  padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.maker-main { width: min(100%, 990px); margin-inline: auto; }
+.maker-header { padding: 32px 0 27px; border-bottom: 1px solid var(--line); }
+.maker-brand { display: flex; align-items: center; gap: 10px; font-size: .875rem; color: var(--gold); }
+.maker-brand .brand-icon { width: 32px; height: 32px; }
+.maker-header h1 { margin: 7px 0 5px; font: 700 clamp(2.5rem, 8vw, 4.5rem)/1.24 var(--serif); }
+.maker-lead { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; color: var(--muted); }
+.maker-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 16px; margin-top: 18px; }
+.maker-panel { min-width: 0; padding: 21px; border: 1px solid #45332b; border-radius: 9px; background: #1a1315; }
+.maker-panel h2 { font: 700 1.35rem/1.4 var(--serif); margin-bottom: 17px; }
+.maker label, .maker fieldset { display: block; margin: 0 0 14px; }
+.maker fieldset { padding: 0; border: 0; min-width: 0; }
+.maker legend, .maker label { font-size: .9375rem; }
+.maker legend { padding: 0; margin: 0 0 7px; }
+.maker input:not([type=checkbox]):not([type=radio]), .maker textarea, .maker select {
+  display: block; padding: 9px 11px; min-height: 44px; width: 100%; min-width: 0;
+  margin-top: 5px; border: 1px solid #58443a; border-radius: 5px;
+  background: #100d0e; color: var(--paper); font-size: 1rem;
+}
+.maker input[type=file] { max-width: 100%; }
+.maker textarea { resize: vertical; }
+.maker input::placeholder, .maker textarea::placeholder { color: #ad9d8e; }
+.maker input[type=radio], .maker input[type=checkbox] { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--gold); }
+.maker-names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.maker-themes { display: grid; gap: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.maker-themes label { margin: 0; cursor: pointer; position: relative; }
+.maker-themes input { position: absolute; top: 5px; left: 5px; }
+.maker-themes span { display: block; text-align: center; border: 1px solid #58443a; border-radius: 5px; overflow: hidden; background: #130e10; }
+.maker-themes img { width: 100%; aspect-ratio: 1.1; object-fit: cover; margin-bottom: 4px; }
+.maker-themes input:checked + span { border-color: var(--gold); color: var(--gold); }
+.maker-themes input:focus-visible + span { outline: 2px solid var(--gold); }
+.maker-details { border-block-start: 1px solid #49352e; padding-block: 8px 4px; margin-bottom: 9px; }
+.maker-details summary { cursor: pointer; padding: 8px 0; }
+.maker-details[open] summary { margin-bottom: 8px; }
+.maker-toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 6px 10px; }
+.maker .maker-radio { display: flex; align-items: center; gap: 8px; margin: 0 0 7px; min-height: 34px; }
+.maker-note { color: var(--muted); line-height: 1.6; font-size: .9rem; margin-bottom: 10px; }
+.maker-pics { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 9px; }
+.maker-pics img { width: 68px; height: 68px; object-fit: cover; border-radius: 5px; }
+.maker-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 13px; }
+.maker-status { color: var(--gold); margin: 7px 0 13px; overflow-wrap: anywhere; }
+.maker-preview { margin-top: 16px; scroll-margin-top: 14px; }
+.maker-preview > header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.maker-preview > header h2 { margin-bottom: 0; }
+.maker-preview .gift-quality select { margin-top: 0; }
+.maker-footer { padding: 20px 0 7px; font-size: .875rem; color: var(--muted); }
+.maker-footer a { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 745px) {
+  .maker-grid { grid-template-columns: minmax(0, 1fr); }
+  .maker-header { padding-top: 16px; }
+}
+@media (max-width: 370px) {
+  .maker-panel { padding: 15px; }
+  .maker-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

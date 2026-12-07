@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0c0d">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="在自己的浏览器里制作一份圣诞数字礼物，通过链接赠给朋友。">
+  <title>圣诞之约 · 个人礼物制作台</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./maker.css">
+  <script type="module" src="./maker.mjs"></script>
+</head>
+<body class="maker">
+  <main class="maker-main">
+    <header class="maker-header">
+      <div class="maker-brand"><span class="brand-icon" aria-hidden="true">❄︎</span>心意制造所</div>
+      <h1>圣诞之约</h1>
+      <div class="maker-lead">
+        <p>写一份祝福，选一棵树，把这份冬日礼物用链接送给朋友。</p>
+        <a class="button button-quiet" href="./gift.html">体验示例礼物</a>
+      </div>
+    </header>
+    <div class="maker-grid">
+      <form id="maker-form" class="maker-panel">
+        <h2>制作礼物</h2>
+        <div class="maker-names">
+          <label>收礼人昵称<input name="to" maxlength="24" placeholder="例如 小满" autocomplete="off"></label>
+          <label>送礼人昵称<input name="from" maxlength="24" placeholder="例如 初雪" autocomplete="off"></label>
+        </div>
+        <label>圣诞祝福<textarea name="message" maxlength="220" rows="3" placeholder="愿你在这个冬天，收下所有温柔和好运。"></textarea></label>
+        <fieldset><legend>圣诞树主题</legend><div id="theme-picker" class="maker-themes"></div></fieldset>
+        <label>背景配乐<select name="music" id="music-picker"></select></label>
+        <details class="maker-details">
+          <summary>电子信、开场结尾与特效</summary>
+          <label>藏在礼物里的信<textarea name="letter" maxlength="280" rows="4" placeholder="填写后，分享时会启用加密。"></textarea></label>
+          <label>开场文字<input name="introText" maxlength="45" autocomplete="off"></label>
+          <label>结尾文字<input name="outroText" maxlength="45" autocomplete="off"></label>
+          <fieldset><legend>画面特效</legend><div id="effect-picker" class="maker-toggles"></div></fieldset>
+          <fieldset><legend>礼物功能</legend><div id="feature-picker" class="maker-toggles"></div></fieldset>
+        </details>
+        <details class="maker-details" open>
+          <summary>照片 · 仅本机预览</summary>
+          <label>从相册选择照片<input id="photo-picker" type="file" accept="image/*,.heic,.heif" multiple aria-describedby="photo-policy"></label>
+          <p class="maker-note" id="photo-policy">最多 9 张，每张不超过 12 MB。照片仅供你预览，朋友收到的链接不含照片。</p>
+          <p class="maker-note" id="photo-status" role="status"></p>
+          <div id="photo-preview" class="maker-pics"></div>
+          <button class="button button-quiet" type="button" id="clear-photos" hidden>清除本机照片</button>
+        </details>
+        <div class="maker-actions">
+          <button class="button button-quiet" type="button" id="preview-button">预览礼物</button>
+          <button class="button button-gold" type="submit">生成分享链接</button>
+        </div>
+      </form>
+      <section class="maker-panel maker-share" aria-labelledby="share-heading">
+        <h2 id="share-heading">分享给朋友</h2>
+        <fieldset>
+          <legend>打开方式</legend>
+          <label class="maker-radio"><input type="radio" name="share-mode" value="direct" form="maker-form" checked>直接打开</label>
+          <label class="maker-radio"><input type="radio" name="share-mode" value="encrypted" form="maker-form">输入解密码</label>
+        </fieldset>
+        <p class="maker-note" id="share-policy">任何收到或转发到此链接的人都能看到祝福。请只填写经许可的昵称和普通祝福。</p>
+        <label class="maker-radio" id="share-consent"><input type="checkbox" name="acknowledge" form="maker-form">我确认这份直接打开的礼物无敏感内容。</label>
+        <p class="maker-status" id="maker-status" role="status"></p>
+        <section id="share-result" hidden aria-label="已生成分享信息">
+          <label>礼物链接<textarea id="share-url" rows="3" readonly></textarea></label>
+          <div class="maker-actions">
+            <button class="button button-gold" type="button" id="copy-url">复制礼物链接</button>
+            <a class="button button-quiet" id="open-link" target="_blank" rel="noopener noreferrer">打开礼物</a>
+          </div>
+          <div id="share-code-result" hidden>
+            <label>礼物解密码<input id="share-code" readonly></label>
+            <button class="button button-quiet" type="button" id="copy-code">复制解密码</button>
+          </div>
+        </section>
+      </section>
+    </div>
+    <section id="preview-panel" class="maker-panel maker-preview" aria-labelledby="preview-heading" hidden>
+      <header><h2 id="preview-heading">礼物预览</h2><button class="button button-quiet" type="button" id="close-preview">关闭预览</button></header>
+      <div id="preview-root"></div>
+    </section>
+    <footer class="maker-footer">
+      <a href="./assets/licenses/ASSETS.txt">素材来源与许可</a>
+    </footer>
+    <noscript>请开启浏览器的 JavaScript 后重新打开制作台。</noscript>
+  </main>
+</body>
+</html>

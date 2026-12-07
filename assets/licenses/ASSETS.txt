@@ -1,0 +1,24 @@
+Grand Luxury Tree: copyright (c) 2025 Pan Wang, MIT, see upstream-MIT.txt.
+Upstream https://github.com/Timo8848/gesture-Christmas_tree-3d_with_photo
+Pinned upstream revision d5e6ebfe8409161fa7d8ba7cbac501151a5f5b61.
+Commercial adaptation includes responsive mount/disposal, order-bound photos, palette,
+effects, optional camera, resource error handling, and separate privacy controls.
+
+Three.js 0.160.1: MIT, see three-MIT.txt.
+MediaPipe Tasks Vision 0.10.3, WASM and Hand Landmarker float16/1:
+Copyright Google LLC, Apache License 2.0, see MediaPipe-Apache-2.0.txt.
+https://github.com/google-ai-edge/mediapipe
+https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker
+Pinned model SHA-256: fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
+Noto Serif CJK SC subset: SIL Open Font License 1.1, see Noto-CJK.txt.
+The CSS uses system fallbacks for user-entered characters outside the subset.
+
+MP3 tracks (eve, winter, still): originally synthesized for this product
+using the source note patterns in scripts/music.py, without external recordings.
+These tracks and note patterns may be used, copied and redistributed with this product
+for commercial and noncommercial purposes. No attribution or royalty required.
+
+The hero illustration was generated for this product. Demo sample images are derived
+from that illustration. Theme stills are captures of the actual adapted Three.js scene.
+The original site's linked Unsplash photos, upstream promotional image, Google Fonts,
+third-party CDNs and unreviewed cloud-drive material are excluded.
