@@ -8,9 +8,9 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="description" content="在自己的浏览器里制作一份圣诞数字礼物，通过链接赠给朋友。">
   <title>圣诞之约 · 个人礼物制作台</title>
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./maker.css">
-  <script type="module" src="./maker.mjs?v=5"></script>
+  <link rel="stylesheet" href="./styles.css?v=6">
+  <link rel="stylesheet" href="./maker.css?v=6">
+  <script type="module" src="./maker.mjs?v=6"></script>
 </head>
 <body class="maker">
   <main class="maker-main">
@@ -43,10 +43,23 @@
         <details class="maker-details" open>
           <summary>照片贴图</summary>
           <label>从相册选择照片<input id="photo-picker" type="file" accept="image/*,.heic,.heif" multiple aria-describedby="photo-policy"></label>
-          <p class="maker-note" id="photo-policy">最多选 9 张，每张不超过 12 MB。可发单张或全部照片。为把照片放进一条链接，张数越多，单张贴图越小。</p>
+          <p class="maker-note" id="photo-policy">最多 9 张，每张不超过 12 MB。可以裁出人物或主体，预览收礼人看到的照片。</p>
           <p class="maker-note" id="photo-status" role="status"></p>
           <div id="photo-preview" class="maker-pics"></div>
           <label id="photo-share-row" hidden>随礼物发送<select name="shared-photo" id="shared-photo"></select></label>
+          <div id="photo-settings" hidden>
+            <label>照片清晰度<select name="photo-quality" id="photo-quality">
+              <option value="hd" selected>高清 · 建议 1–3 张</option>
+              <option value="balanced">均衡 · 建议 4–6 张</option>
+              <option value="many">多图 · 最多 9 张</option>
+            </select></label>
+            <label>照片分享方式<select name="photo-route" id="photo-route">
+              <option value="short" selected>高清短链接</option>
+              <option value="legacy">兼容旧版长链接</option>
+            </select></label>
+            <p class="maker-note" id="photo-route-status"></p>
+            <button class="button button-quiet" type="button" id="inspect-photos">查看最终照片</button>
+          </div>
           <button class="button button-quiet" type="button" id="clear-photos" hidden>清除本机照片</button>
         </details>
         <div class="maker-actions">
@@ -60,6 +73,7 @@
           <legend>打开方式</legend>
           <label class="maker-radio"><input type="radio" name="share-mode" value="direct" form="maker-form" checked>直接打开</label>
           <label class="maker-radio"><input type="radio" name="share-mode" value="encrypted" form="maker-form">输入解密码</label>
+          <label class="maker-radio" id="text-short-option"><input type="radio" name="share-mode" value="stored" form="maker-form">加密短链接（本机发布台）</label>
         </fieldset>
         <p class="maker-note" id="share-policy">任何收到或转发到此链接的人都能看到祝福。请只填写经许可的昵称和普通祝福。</p>
         <label class="maker-radio" id="share-consent"><input type="checkbox" name="acknowledge" form="maker-form">我确认这份直接打开的礼物无敏感内容。</label>
@@ -74,10 +88,18 @@
             <label>礼物解密码<input id="share-code" readonly></label>
             <button class="button button-quiet" type="button" id="copy-code">复制解密码</button>
           </div>
-          <p class="maker-note" id="photo-link-hint" hidden>带照片的链接较长。如果微信或 QQ 没有完整打开，请把整条链接复制到手机系统浏览器。</p>
+          <p class="maker-note" id="photo-link-hint" hidden></p>
         </section>
       </section>
     </div>
+    <section id="photo-review" class="maker-panel photo-review" aria-labelledby="photo-review-heading" hidden>
+      <h2 id="photo-review-heading">分享成品照片</h2>
+      <p id="photo-review-meta" class="maker-note"></p>
+      <div id="photo-comparisons"></div>
+      <label class="maker-radio" id="storage-consent" hidden><input type="checkbox" id="accept-storage">我了解 GitHub 公开保存的是加密文件，历史提交可能保留，无法保证彻底删除。</label>
+      <button class="button button-gold" type="button" id="confirm-photo-share"></button>
+      <p class="maker-status" id="photo-review-status" role="status"></p>
+    </section>
     <section id="preview-panel" class="maker-panel maker-preview" aria-labelledby="preview-heading" hidden>
       <header><h2 id="preview-heading">礼物预览</h2><button class="button button-quiet" type="button" id="close-preview">关闭预览</button></header>
       <div id="preview-root"></div>

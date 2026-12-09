@@ -13,11 +13,11 @@ const associatedData = (version) => encoder.encode(formats[version]);
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const invalid = () => Error('链接不完整或格式不正确。请向送礼人重新索取原链接。');
 
-function encode(bytes) {
+export function encode(bytes) {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function decode(text) {
+export function decode(text) {
   if (!/^[A-Za-z0-9_-]+$/.test(text)) throw invalid();
   const bytes = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (character) => character.charCodeAt(0));
   if (encode(bytes) !== text) throw invalid();
@@ -44,11 +44,11 @@ export function cleanGift(input) {
   return gift;
 }
 
-function fromPlaintext(bytes) {
+export function fromPlaintext(bytes) {
   return cleanGift(JSON.parse(decoder.decode(bytes)));
 }
 
-function shareBytes(gift) {
+export function shareBytes(gift) {
   const safe = cleanGift(gift);
   const fields = Object.entries(safe).filter(([key, value]) => key !== 'photos' && key !== 'effects'
     && key !== 'features' && value !== '');
@@ -62,7 +62,7 @@ function shareBytes(gift) {
   return bytes;
 }
 
-function cryptoApi() {
+export function cryptoApi() {
   if (!globalThis.crypto?.subtle) throw Error('此浏览器暂不支持安全加密。请复制网址到系统浏览器，以 HTTPS 访问后重试。');
   return globalThis.crypto;
 }

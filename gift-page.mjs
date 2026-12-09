@@ -1,7 +1,8 @@
 import { newGift } from './order.mjs';
-import { renderGift } from './gift.mjs';
-import { parseShare, unlockShare } from './share.mjs?v=5';
-import { openSharedAlbum } from './share-photo.mjs?v=5';
+import { renderGift } from './gift.mjs?v=6';
+import { parseShare, unlockShare } from './share.mjs?v=6';
+import { openSharedAlbum } from './share-photo.mjs?v=6';
+import { readStoredFile, storedGiftId, unlockStoredGift } from './stored-share.mjs?v=6';
 import { element as el } from './util.mjs';
 
 const root = document.querySelector('#gift-root');
@@ -37,7 +38,7 @@ function demo() {
 
 function unlock(payload) {
   const revision = openRevision;
-  const code = el('input', { id: 'code', type: 'password', required: true, maxlength: 40,
+  const code = el('input', { id: 'code', type: 'password', required: true, maxlength: 64,
     autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: '粘贴送礼人发来的解密码' });
   const submit = el('button', { type: 'submit', class: 'button button-gold', text: '打开我的礼物' });
   const status = el('p', { class: 'gift-status', role: 'status' });
@@ -47,8 +48,16 @@ function unlock(payload) {
     status.textContent = '正在解密…';
     let photos;
     try {
-      const gift = await unlockShare(payload, code.value);
-      if (revision !== openRevision) return;
+      let gift;
+      if (payload.id) {
+        status.textContent = '正在读取加密礼物…';
+        const data = await readStoredFile(new URL('./gifts/' + payload.id + '.bin', location.href));
+        if (revision !== openRevision) return;
+        const opened = await unlockStoredGift(payload.id, data, code.value);
+        gift = opened.gift;
+        photos = opened.photos.map(({ type, bytes }) => URL.createObjectURL(new Blob([bytes], { type })));
+      } else gift = await unlockShare(payload, code.value);
+      if (revision !== openRevision) { releasePhotos(photos); return; }
       if (gift.sharedAlbum) photos = await openSharedAlbum(gift.sharedAlbum);
       else if (gift.sharedPhoto) photos = [URL.createObjectURL(new Blob([gift.sharedPhoto], { type: 'image/jpeg' }))];
       if (revision !== openRevision) {
@@ -72,6 +81,8 @@ function unlock(payload) {
 function open() {
   clearGift();
   try {
+    const id = storedGiftId(location.hash);
+    if (id) { unlock({ id }); return; }
     const payload = parseShare(location.hash);
     if (payload.type === 'encrypted') unlock(payload);
     else if (payload.type === 'open') show(payload.gift);

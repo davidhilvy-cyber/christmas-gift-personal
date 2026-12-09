@@ -78,11 +78,46 @@ export function renderGift(root, order) {
     el('p', { class: 'gift-signature', text: order.from ? '—— ' + order.from : '' }));
 
   const extras = el('div');
+  let clearViewer;
   if (order.features.photos && order.photos.length) {
     const gallery = el('div', { class: 'gift-gallery' });
     const enlarged = el('img', { class: 'photo-large', alt: '放大的回忆照片', hidden: true });
     const photoStatus = el('p', { class: 'gift-status', role: 'status' });
     let selected = -1;
+    const fullscreen = button('全屏查看照片', () => openViewer(selected));
+    fullscreen.hidden = true;
+
+    function openViewer(index) {
+      if (index < 0) return;
+      clearViewer?.();
+      const image = el('img', { alt: '' });
+      const position = el('p', { role: 'status' });
+      const dialog = el('dialog', { class: 'photo-lightbox', 'aria-label': '全屏照片浏览' });
+      const close = () => {
+        dialog.remove();
+        clearViewer = undefined;
+        if (fullscreen.isConnected) fullscreen.focus({ preventScroll: true });
+      };
+      clearViewer = close;
+      const show = (next) => {
+        index = (next + order.photos.length) % order.photos.length;
+        image.src = order.photos[index];
+        image.alt = '全屏照片 ' + (index + 1);
+        position.textContent = (index + 1) + ' / ' + order.photos.length;
+      };
+      dialog.append(el('div', { class: 'photo-lightbox-actions' }, button('关闭全屏', close),
+        ...(order.photos.length > 1 ? [button('上一张照片', () => show(index - 1)), button('下一张照片', () => show(index + 1))] : []),
+        position), image);
+      dialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
+      dialog.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft') show(index - 1);
+        if (event.key === 'ArrowRight') show(index + 1);
+      });
+      show(index);
+      document.body.append(dialog);
+      if (dialog.showModal) dialog.showModal();
+      else dialog.setAttribute('open', '');
+    }
     order.photos.forEach((source, index) => {
       const photo = el('img', { src: source, alt: '回忆照片 ' + (index + 1), loading: 'lazy' });
       photo.addEventListener('error', () => { photoStatus.textContent = '有照片暂不可用。可重新打开礼物重试。'; });
@@ -92,6 +127,7 @@ export function renderGift(root, order) {
         if (selected === index) {
           selected = -1;
           enlarged.hidden = true;
+          fullscreen.hidden = true;
           engine?.mode('TREE');
           mode.textContent = '散开星云';
           return;
@@ -100,13 +136,14 @@ export function renderGift(root, order) {
         pick.setAttribute('aria-pressed', 'true');
         enlarged.src = source;
         enlarged.hidden = false;
+        fullscreen.hidden = false;
         engine?.focus(index);
         mode.textContent = '聚成圣诞树';
       });
       gallery.append(pick);
     });
     gallery.append(enlarged);
-    extras.append(el('section', { class: 'gift-extra', 'aria-label': '回忆照片' }, gallery, photoStatus));
+    extras.append(el('section', { class: 'gift-extra', 'aria-label': '回忆照片' }, gallery, fullscreen, photoStatus));
   }
   if (order.features.letter && order.letter) {
     extras.append(el('details', { class: 'gift-extra' }, el('summary', { text: '✉ 打开藏着的信' }),
@@ -144,7 +181,7 @@ export function renderGift(root, order) {
     loading = true;
     status.textContent = '正在准备 3D 圣诞树…';
     try {
-      const engineUrl = './core/engine.mjs?v=2' + (retries ? '&retry=' + retries : '');
+      const engineUrl = './core/engine.mjs?v=6' + (retries ? '&retry=' + retries : '');
       const { startTree } = await limit(import(engineUrl), 10_000);
       if (disposed) return;
       if (!window.WebGLRenderingContext) {
@@ -235,6 +272,7 @@ export function renderGift(root, order) {
 
   return () => {
     disposed = true;
+    clearViewer?.();
     document.removeEventListener('visibilitychange', stopCameraWhenHidden);
     stopCamera();
     audio.pause();
