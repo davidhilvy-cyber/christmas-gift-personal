@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>高清发布台 · 圣诞之约</title>
+  <link rel="stylesheet" href="./styles.css?v=6">
+  <link rel="stylesheet" href="./maker.css?v=6">
+</head>
+<body class="maker">
+  <main class="maker-main">
+    <header class="maker-header">
+      <div class="maker-brand"><span class="brand-icon" aria-hidden="true">❄︎</span>心意制造所</div>
+      <h1>高清发布台</h1>
+    </header>
+    <section class="maker-panel" aria-labelledby="now-title">
+      <h2 id="now-title">现在发礼物</h2>
+      <p>用手机或电脑打开网页制作台，选好要发送的照片，点「生成分享链接」，再确认成品。兼容链接会压缩照片，无需安装。</p>
+      <div class="maker-actions"><a class="button button-gold" href="./#maker-form">打开网页制作台</a></div>
+    </section>
+    <section class="maker-panel" aria-labelledby="download-title">
+      <h2 id="download-title">在电脑上发布高清短链接</h2>
+      <div class="maker-actions"><a class="button button-quiet" href="./downloads/personal-photo-publisher.zip" download>下载本机发布台（约 13 MB）</a></div>
+      <ol>
+        <li>首次使用时安装 <a href="https://nodejs.org/zh-cn/download">Node.js 24</a> 和 <a href="https://cli.github.com/">GitHub CLI</a>。</li>
+        <li>解压下载包。Windows 双击 <code>scripts/打开照片发布制作台.cmd</code>，按提示在 GitHub 官方页面登录有发布权限的账号。脚本启动后会打开制作台。</li>
+        <li>选照片并预览，点「发布并复制短链接」。页面核验成功后，把链接和解密码分开发给朋友。</li>
+      </ol>
+      <details class="maker-details">
+        <summary>macOS 和 Linux</summary>
+        <p>在解压目录运行 <code>gh auth login --hostname github.com --web</code>，完成登录后运行 <code>node scripts/photo-publisher.mjs</code>，打开终端里显示的本机地址。</p>
+      </details>
+      <p class="maker-note">发布使用已有 GitHub Pages。仓库可公开下载密文，历史版本可能长期保留。收礼人只需浏览器。</p>
+    </section>
+  </main>
+</body>
+</html>

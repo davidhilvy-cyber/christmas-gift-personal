@@ -21,10 +21,18 @@ let photoRevision = 0;
 let prepared;
 let working;
 let publishing = false;
+let routeChosen = false;
 
 if (location.hostname === '127.0.0.1') {
   fetch('/_publisher/config', { cache: 'no-store', credentials: 'same-origin' }).then((res) => res.ok ? res.json() : null)
-    .then((config) => { if (config?.pages === publicPages) { publisher = config; updateSharePolicy(); } }).catch(() => {});
+    .then((config) => {
+      if (config?.pages !== publicPages) return;
+      publisher = config;
+      get('publisher-guide').hidden = true;
+      const inProgress = working || prepared;
+      if (!routeChosen && !inProgress) field('photo-route').value = 'short';
+      updateSharePolicy();
+    }).catch(() => {});
 }
 
 for (const [theme, info] of Object.entries(themes)) {
@@ -71,7 +79,7 @@ function updateSharePolicy() {
   const legacy = field('photo-route').value === 'legacy';
   field('photo-quality').disabled = legacy;
   get('photo-route-status').textContent = legacy
-    ? '兼容模式沿用旧链接容量，照片细节有限。'
+    ? '在当前网页即可生成。照片会压缩到兼容链接的容量，清晰度较低。'
     : publisher ? '本机发布台可把加密礼物发布到 GitHub Pages。预览时不会发布。'
       : '官网可先预览高清成品。发布短链接请打开本机发布台。';
 }
@@ -96,6 +104,7 @@ function clearOutput() {
 
 document.addEventListener('input', (event) => {
   if (event.target.form !== form) return;
+  if (event.target.name === 'photo-route') routeChosen = true;
   if (event.target.name !== 'acknowledge') field('acknowledge').checked = false;
   clearOutput();
   updateSharePolicy();
@@ -292,11 +301,14 @@ async function showReview() {
     get('storage-consent').hidden = !result.short || !publisher;
     get('accept-storage').checked = false;
     const confirm = get('confirm-photo-share');
-    confirm.hidden = result.short && !publisher;
+    const needsPublisher = result.short && !publisher;
+    confirm.hidden = needsPublisher;
     confirm.disabled = false;
-    confirm.textContent = result.short ? '发布并复制短链接' : '使用此效果并显示链接';
-    get('photo-review-status').textContent = result.short && !publisher
-      ? '此处可以预览。请在本机发布台打开制作台并发布短链接。' : '';
+    confirm.textContent = result.short ? '发布并复制短链接' : '确认成品并生成链接';
+    get('use-web-share').hidden = !needsPublisher;
+    get('review-publisher-guide').hidden = !needsPublisher;
+    get('photo-review-status').textContent = needsPublisher
+      ? '本页可预览高清效果。你也可以在当前网页先生成兼容链接。' : '';
     get('photo-review').hidden = false;
     status.textContent = '';
     get('photo-review-heading').scrollIntoView({ block: 'start' });
@@ -306,6 +318,17 @@ async function showReview() {
 get('photo-picker').addEventListener('change', addPhotos);
 get('clear-photos').addEventListener('click', clearPhotos);
 get('inspect-photos').addEventListener('click', showReview);
+get('use-web-share').addEventListener('click', () => {
+  const withPhotos = selectedPhotos().length > 0;
+  if (withPhotos) {
+    routeChosen = true;
+    field('photo-route').value = 'legacy';
+  } else field('share-mode').value = 'encrypted';
+  clearOutput();
+  updateSharePolicy();
+  if (withPhotos) void showReview();
+  else form.requestSubmit();
+});
 get('close-preview').addEventListener('click', () => {
   closePreview();
   get('preview-button').focus();

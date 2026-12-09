@@ -10,7 +10,7 @@
   <title>圣诞之约 · 个人礼物制作台</title>
   <link rel="stylesheet" href="./styles.css?v=6">
   <link rel="stylesheet" href="./maker.css?v=6">
-  <script type="module" src="./maker.mjs?v=6"></script>
+  <script type="module" src="./maker.mjs?v=7"></script>
 </head>
 <body class="maker">
   <main class="maker-main">
@@ -20,6 +20,7 @@
       <div class="maker-lead">
         <p>写一份祝福，选一棵树，把这份冬日礼物用链接送给朋友。</p>
         <a class="button button-quiet" href="./gift.html">体验示例礼物</a>
+        <a class="button button-quiet" id="publisher-guide" href="https://davidhilvy-cyber.github.io/christmas-gift-personal/publisher.html" target="_blank" rel="noopener noreferrer">获取高清发布台</a>
       </div>
     </header>
     <div class="maker-grid">
@@ -54,8 +55,8 @@
               <option value="many">多图 · 最多 9 张</option>
             </select></label>
             <label>照片分享方式<select name="photo-route" id="photo-route">
-              <option value="short" selected>高清短链接</option>
-              <option value="legacy">兼容旧版长链接</option>
+              <option value="legacy" selected>网页直接分享 · 兼容链接</option>
+              <option value="short">高清短链接 · 需要本机发布台</option>
             </select></label>
             <p class="maker-note" id="photo-route-status"></p>
             <button class="button button-quiet" type="button" id="inspect-photos">查看最终照片</button>
@@ -97,7 +98,11 @@
       <p id="photo-review-meta" class="maker-note"></p>
       <div id="photo-comparisons"></div>
       <label class="maker-radio" id="storage-consent" hidden><input type="checkbox" id="accept-storage">我了解 GitHub 公开保存的是加密文件，历史提交可能保留，无法保证彻底删除。</label>
-      <button class="button button-gold" type="button" id="confirm-photo-share"></button>
+      <div class="maker-actions">
+        <button class="button button-gold" type="button" id="confirm-photo-share"></button>
+        <button class="button button-gold" type="button" id="use-web-share" hidden>在当前网页生成兼容链接</button>
+        <a class="button button-quiet" id="review-publisher-guide" href="https://davidhilvy-cyber.github.io/christmas-gift-personal/publisher.html" target="_blank" rel="noopener noreferrer" hidden>下载高清发布台</a>
+      </div>
       <p class="maker-status" id="photo-review-status" role="status"></p>
     </section>
     <section id="preview-panel" class="maker-panel maker-preview" aria-labelledby="preview-heading" hidden>
