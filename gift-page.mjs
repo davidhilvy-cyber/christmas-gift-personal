@@ -2,7 +2,7 @@ import { newGift } from './order.mjs';
 import { renderGift } from './gift.mjs?v=6';
 import { parseShare, unlockShare } from './share.mjs?v=6';
 import { openSharedAlbum } from './share-photo.mjs?v=6';
-import { readStoredFile, storedGiftId, unlockStoredGift } from './stored-share.mjs?v=8';
+import { readStoredFile, storedGiftId, unlockStoredGift } from './stored-share.mjs?v=9';
 import { element as el } from './util.mjs';
 
 const root = document.querySelector('#gift-root');
@@ -52,10 +52,20 @@ function unlock(payload) {
       let gift;
       if (payload.id) {
         status.textContent = '正在读取加密礼物…';
-        downloaded ??= await readStoredFile(new URL('./gifts/' + payload.id + '.bin', location.href), undefined, (bytes, retrying) => {
+        const origin = new URL('./gifts/' + payload.id + '.bin', location.href);
+        const backup = 'https://raw.githubusercontent.com/davidhilvy-cyber/christmas-gift-personal/main/gifts/' + payload.id + '.bin';
+        const progress = (bytes, retrying) => {
           if (revision !== openRevision) return;
           status.textContent = retrying ? '下载中断，正在自动重试…' : '正在下载加密礼物 · ' + Math.ceil(bytes / 1024) + ' KB';
-        });
+        };
+        if (!downloaded) {
+          try { downloaded = await readStoredFile(origin, undefined, progress); }
+          catch (error) {
+            if (!error.retryable) throw error;
+            status.textContent = '正在尝试备用路径…';
+            downloaded = await readStoredFile(backup, undefined, progress);
+          }
+        }
         if (revision !== openRevision) return;
         status.textContent = '正在解密…';
         const opened = await unlockStoredGift(payload.id, downloaded, code.value);
