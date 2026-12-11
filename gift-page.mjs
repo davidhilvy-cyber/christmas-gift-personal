@@ -2,7 +2,7 @@ import { newGift } from './order.mjs';
 import { renderGift } from './gift.mjs?v=6';
 import { parseShare, unlockShare } from './share.mjs?v=6';
 import { openSharedAlbum } from './share-photo.mjs?v=6';
-import { readStoredFile, storedGiftId, unlockStoredGift } from './stored-share.mjs?v=6';
+import { readStoredFile, storedGiftId, unlockStoredGift } from './stored-share.mjs?v=8';
 import { element as el } from './util.mjs';
 
 const root = document.querySelector('#gift-root');
@@ -37,6 +37,7 @@ function demo() {
 }
 
 function unlock(payload) {
+  let downloaded;
   const revision = openRevision;
   const code = el('input', { id: 'code', type: 'password', required: true, maxlength: 64,
     autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: '粘贴送礼人发来的解密码' });
@@ -51,9 +52,13 @@ function unlock(payload) {
       let gift;
       if (payload.id) {
         status.textContent = '正在读取加密礼物…';
-        const data = await readStoredFile(new URL('./gifts/' + payload.id + '.bin', location.href));
+        downloaded ??= await readStoredFile(new URL('./gifts/' + payload.id + '.bin', location.href), undefined, (bytes, retrying) => {
+          if (revision !== openRevision) return;
+          status.textContent = retrying ? '下载中断，正在自动重试…' : '正在下载加密礼物 · ' + Math.ceil(bytes / 1024) + ' KB';
+        });
         if (revision !== openRevision) return;
-        const opened = await unlockStoredGift(payload.id, data, code.value);
+        status.textContent = '正在解密…';
+        const opened = await unlockStoredGift(payload.id, downloaded, code.value);
         gift = opened.gift;
         photos = opened.photos.map(({ type, bytes }) => URL.createObjectURL(new Blob([bytes], { type })));
       } else gift = await unlockShare(payload, code.value);

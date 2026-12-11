@@ -108,19 +108,42 @@ export async function unlockStoredGift(id, data, code) {
   return { gift, photos };
 }
 
-export async function readStoredFile(url, signal) {
-  const controller = signal ? null : new AbortController();
-  const timer = controller ? setTimeout(() => controller.abort(), 25000) : undefined;
-  try { return await fetchStoredFile(url, signal ?? controller.signal); }
-  finally { clearTimeout(timer); }
+export async function readStoredFile(url, signal, onProgress) {
+  const attempts = signal ? 1 : 2;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    const controller = signal ? null : new AbortController();
+    let timer;
+    const resetTimeout = () => {
+      if (!controller) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => controller.abort(), 30000);
+    };
+    resetTimeout();
+    try {
+      return await fetchStoredFile(url, signal ?? controller.signal, (size) => {
+        resetTimeout();
+        onProgress?.(size, false);
+      });
+    } catch (error) {
+      if (!error.retryable || attempt + 1 === attempts) throw error;
+      onProgress?.(0, true);
+    } finally { clearTimeout(timer); }
+  }
 }
 
-async function fetchStoredFile(url, signal) {
+function downloadError() {
+  const error = Error('礼物文件下载中断。请重试，或把完整链接复制到 Safari / Chrome 打开。');
+  error.retryable = true;
+  return error;
+}
+
+async function fetchStoredFile(url, signal, progress) {
   let response;
   try {
     response = await fetch(url, { signal, cache: 'no-store', credentials: 'omit',
       referrerPolicy: 'no-referrer', redirect: 'error' });
-  } catch { throw Error('暂时无法读取礼物文件。请检查网络，或复制完整链接到手机系统浏览器重试。'); }
+  } catch { throw downloadError(); }
+  if (response.status === 429 || response.status >= 500) throw downloadError();
   if (response.status === 404) throw Error('礼物文件暂未上线或已移除。请联系送礼人确认。');
   if (!response.ok || Number(response.headers.get('content-length')) > maxStoredBytes) throw invalid();
   if (!response.body) throw invalid();
@@ -129,11 +152,12 @@ async function fetchStoredFile(url, signal) {
   let size = 0;
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      const { done, value } = await reader.read().catch(() => { throw downloadError(); });
       if (done) break;
       size += value.length;
       if (size > maxStoredBytes) { await reader.cancel(); throw invalid(); }
       chunks.push(value);
+      progress(size);
     }
   } finally { reader.releaseLock(); }
   const data = new Uint8Array(size);
