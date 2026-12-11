@@ -120,7 +120,8 @@ export async function readStoredFile(url, signal, onProgress) {
     };
     resetTimeout();
     try {
-      return await fetchStoredFile(url, signal ?? controller.signal, (size) => {
+      const downloader = attempt === 0 ? fetchStoredFile : fetchStoredBuffered;
+      return await downloader(url, signal ?? controller.signal, (size) => {
         resetTimeout();
         onProgress?.(size, false);
       });
@@ -137,6 +138,50 @@ function downloadError() {
   return error;
 }
 
+async function bufferedBytes(response, expected) {
+  const declared = response.headers.get('content-length');
+  if (declared !== null && Number(declared) > maxStoredBytes) throw invalid();
+  let data;
+  try { data = new Uint8Array(await response.arrayBuffer()); } catch { throw downloadError(); }
+  if (data.length > maxStoredBytes || (expected !== undefined && data.length !== expected)) throw downloadError();
+  return data;
+}
+async function fetchStoredBuffered(url, signal, progress) {
+  const options = { signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' };
+  const request = async (headers) => {
+    try { return await fetch(url, { ...options, ...(headers ? { headers } : {}) }); } catch { throw downloadError(); }
+  };
+  const check = (response) => {
+    if (response.status === 404) throw Error('礼物文件暂未上线或已移除。请联系送礼人确认。');
+    if (!response.ok) throw downloadError();
+  };
+  const finish = (data) => {
+    if (!validStoredEnvelope(data)) throw invalid();
+    progress(data.length);
+    return data;
+  };
+  const full = async (response) => { check(response); return finish(await bufferedBytes(response)); };
+  if (new URL(url, location.href).origin !== location.origin) return full(await request());
+  const block = 64 * 1024;
+  let data, offset = 0, total = 0;
+  do {
+    let response = await request({ Range: `bytes=${offset}-${offset + block - 1}` });
+    if (offset === 0 && [400,403,405,416,501].includes(response.status)) return full(await request());
+    check(response);
+    if (response.status === 200 && offset === 0) return full(response);
+    if (response.status !== 206) throw downloadError();
+    const match = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(response.headers.get('content-range') || '');
+    if (!match) throw downloadError();
+    const start = Number(match[1]), end = Number(match[2]), length = Number(match[3]);
+    if (length < 35 || length > maxStoredBytes || start !== offset || end !== Math.min(offset + block - 1, length - 1) || (data && length !== total)) throw downloadError();
+    if (!data) { total = length; data = new Uint8Array(total); }
+    data.set(await bufferedBytes(response, end - start + 1), offset);
+    offset = end + 1;
+    progress(offset);
+  } while (offset < total);
+  return finish(data);
+}
+
 async function fetchStoredFile(url, signal, progress) {
   let response;
   try {
@@ -146,7 +191,12 @@ async function fetchStoredFile(url, signal, progress) {
   if (response.status === 429 || response.status >= 500) throw downloadError();
   if (response.status === 404) throw Error('礼物文件暂未上线或已移除。请联系送礼人确认。');
   if (!response.ok || Number(response.headers.get('content-length')) > maxStoredBytes) throw invalid();
-  if (!response.body) throw invalid();
+  if (!response.body || typeof response.body.getReader !== 'function') {
+    const data = await bufferedBytes(response);
+    if (!validStoredEnvelope(data)) throw invalid();
+    progress(data.length);
+    return data;
+  }
   const reader = response.body.getReader();
   const chunks = [];
   let size = 0;

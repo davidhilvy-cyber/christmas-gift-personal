@@ -2,7 +2,7 @@ import { newGift } from './order.mjs';
 import { renderGift } from './gift.mjs?v=6';
 import { parseShare, unlockShare } from './share.mjs?v=6';
 import { openSharedAlbum } from './share-photo.mjs?v=6';
-import { readStoredFile, storedGiftId, unlockStoredGift } from './stored-share.mjs?v=9';
+import { readStoredFile, storedGiftId, unlockStoredGift } from './stored-share.mjs?v=10';
 import { element as el } from './util.mjs';
 
 const root = document.querySelector('#gift-root');
